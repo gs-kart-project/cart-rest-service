@@ -9,11 +9,6 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.TopicPartition;
 import org.springframework.stereotype.Component;
 
-/**
- * Kafka inbound adapter for {@code cart.update}: deserializes the record and delegates to the
- * broker-agnostic {@link CartWriteThroughHandler}. Keeping {@code @KafkaListener} confined to the
- * adapter means swapping brokers later replaces this class, not the handler.
- */
 @Slf4j
 @Component
 public class CartUpdateListener {

@@ -1,6 +1,6 @@
 package com.gskart.cart.messaging.outbox;
 
-import com.gskart.cart.messaging.DomainEvent;
+import com.gskart.commons.messaging.DomainEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
@@ -15,9 +15,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-// Backed by a Redis sorted set (cart:outbox:pending) scored by next-eligible time. Success
-// removes the entry; failure reschedules it or, once attempts run out, moves it to
-// cart:outbox:dead. A crashed relay just finds entries still sitting there - no recovery needed.
 @Slf4j
 @Component
 public class RedisOutboxStore implements OutboxStore {
@@ -45,7 +42,6 @@ public class RedisOutboxStore implements OutboxStore {
                 writeJson(payload),
                 nowMillis(),
                 0);
-        // Score = now: eligible immediately.
         redisTemplate.opsForZSet().add(PENDING_KEY, writeJson(entry), nowMillis());
         log.debug("Appended {} event (key {}) to outbox as entry {}.",
                 entry.getEventType(), entry.getKey(), entry.getId());

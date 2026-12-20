@@ -1,6 +1,6 @@
 package com.gskart.cart.messaging.outbox;
 
-import com.gskart.cart.messaging.DomainEvent;
+import com.gskart.commons.messaging.DomainEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

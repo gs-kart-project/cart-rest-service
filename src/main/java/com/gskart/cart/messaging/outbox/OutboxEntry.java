@@ -4,8 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// One pending event in the Redis outbox. Payload's stored as a JSON string plus its class name so
-// the relay can rebuild the real object before publishing.
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

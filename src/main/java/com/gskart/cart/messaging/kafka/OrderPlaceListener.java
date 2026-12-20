@@ -9,10 +9,6 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.TopicPartition;
 import org.springframework.stereotype.Component;
 
-/**
- * Kafka inbound adapter for {@code order.place}: deserializes the record and delegates to the
- * broker-agnostic {@link PlaceOrderHandler}. See {@link CartUpdateListener} for the adapter rationale.
- */
 @Slf4j
 @Component
 public class OrderPlaceListener {

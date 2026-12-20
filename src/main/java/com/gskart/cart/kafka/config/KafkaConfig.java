@@ -88,7 +88,7 @@ public class KafkaConfig {
     }
 
 
-    // Heads up: retries=4 below means 5 total attempts (the first delivery plus 4 retries) before we dead-letter.
+    // Failed message retried 4 times (+ 1 first delivery). Total 5 attempts before it's dead-lettered.
     @Bean
     public DefaultErrorHandler defaultErrorHandler(KafkaTemplate<String, Object> kafkaTemplate){
         long interval = 60 * 1000L;

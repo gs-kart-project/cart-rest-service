@@ -1,8 +1,8 @@
 package com.gskart.cart.messaging.outbox;
 
-import com.gskart.cart.messaging.DomainEvent;
-import com.gskart.cart.messaging.DomainEventPublisher;
-import com.gskart.cart.messaging.EventPublishException;
+import com.gskart.commons.messaging.DomainEvent;
+import com.gskart.commons.messaging.DomainEventPublisher;
+import com.gskart.commons.messaging.EventPublishException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +25,6 @@ class OutboxRelayTest {
     @Mock
     private DomainEventPublisher publisher;
 
-    // max 5 attempts, backoff 10s base x2, cap 120s.
     private OutboxRelay relay;
 
     @BeforeEach
@@ -64,14 +63,13 @@ class OutboxRelayTest {
 
         relay.drain();
 
-        // 1st failure -> initial backoff of 10s.
         verify(outboxStore).reschedule(e1, 10_000L);
         verify(outboxStore, never()).deadLetter(any());
     }
 
     @Test
     void drain_appliesExponentialBackoff_onSubsequentFailure() {
-        OutboxEntry e1 = entry("id-1", 2); // two failures already; this is the 3rd
+        OutboxEntry e1 = entry("id-1", 2);
         when(outboxStore.claimDue(anyInt())).thenReturn(List.of(e1));
         when(outboxStore.toDomainEvent(e1)).thenReturn(mock(DomainEvent.class));
         doThrow(new EventPublishException("broker down", new RuntimeException()))
@@ -79,14 +77,13 @@ class OutboxRelayTest {
 
         relay.drain();
 
-        // 3rd failure -> 10s * 2^2 = 40s.
         verify(outboxStore).reschedule(e1, 40_000L);
     }
 
     @Test
     void drain_capsBackoffAtMax() {
         OutboxRelay lowCap = new OutboxRelay(outboxStore, publisher, 10, 10_000L, 30_000L, 2.0);
-        OutboxEntry e1 = entry("id-1", 4); // 5th failure -> 10s*2^4=160s, capped to 30s
+        OutboxEntry e1 = entry("id-1", 4);
         when(outboxStore.claimDue(anyInt())).thenReturn(List.of(e1));
         when(outboxStore.toDomainEvent(e1)).thenReturn(mock(DomainEvent.class));
         doThrow(new EventPublishException("broker down", new RuntimeException()))
@@ -99,7 +96,7 @@ class OutboxRelayTest {
 
     @Test
     void drain_deadLettersEntry_onceMaxAttemptsReached() {
-        OutboxEntry e1 = entry("id-1", 4); // 4 failures already; this is the 5th and last
+        OutboxEntry e1 = entry("id-1", 4);
         when(outboxStore.claimDue(anyInt())).thenReturn(List.of(e1));
         when(outboxStore.toDomainEvent(e1)).thenReturn(mock(DomainEvent.class));
         doThrow(new EventPublishException("broker down", new RuntimeException()))

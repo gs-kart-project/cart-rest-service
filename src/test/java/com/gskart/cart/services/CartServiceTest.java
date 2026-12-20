@@ -8,12 +8,12 @@ import com.gskart.cart.exceptions.CartNotFoundException;
 import com.gskart.cart.exceptions.DeleteCartException;
 import com.gskart.cart.exceptions.UpdateCartException;
 import com.gskart.cart.mappers.CartMapper;
-import com.gskart.cart.messaging.DomainEvent;
+import com.gskart.commons.messaging.DomainEvent;
 import com.gskart.cart.messaging.outbox.OutboxStore;
 import com.gskart.cart.redis.entities.Cart;
 import com.gskart.cart.redis.repositories.CartRepository;
-import com.gskart.cart.security.models.GSKartResourceServerUser;
-import com.gskart.cart.security.models.GSKartResourceServerUserContext;
+import com.gskart.commons.security.GSKartResourceServerUser;
+import com.gskart.commons.security.GSKartResourceServerUserContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,8 +75,6 @@ class CartServiceTest {
         return cart;
     }
 
-    // ---- addNewCart ----
-
     @Test
     void addNewCart_setsIdStatusUserAndDefaultDeliveryDetails_thenSavesAndPublishes() {
         Cart cart = cartWithProducts();
@@ -123,8 +121,6 @@ class CartServiceTest {
         verifyNoInteractions(cartCacheRepository);
     }
 
-    // ---- getCartById ----
-
     @Test
     void getCartById_returnsCart_whenFoundInRedis() throws CartNotFoundException {
         Cart cart = cartWithProducts();
@@ -162,8 +158,6 @@ class CartServiceTest {
         assertThatThrownBy(() -> cartService.getCartById("cart-1"))
                 .isInstanceOf(CartAccessDeniedException.class);
     }
-
-    // ---- getOpenCartForCurrentUser ----
 
     @Test
     void getOpenCartForCurrentUser_returnsOpenCart_fromCache() throws CartNotFoundException {
@@ -232,8 +226,6 @@ class CartServiceTest {
         verifyNoInteractions(cartCacheRepository, cartDbRepository);
     }
 
-    // ---- addProductsToCart ----
-
     @Test
     void addProductsToCart_appendsProductsAndSyncsMatchingDeliveryDetails() throws CartNotFoundException {
         Cart cart = cartWithProducts();
@@ -279,8 +271,6 @@ class CartServiceTest {
         assertThat(result).isTrue();
         assertThat(cart.getDeliveryDetails()).isNull();
     }
-
-    // ---- updateProductsInCart / deleteProductsFromCart ----
 
     @Test
     void updateProductsInCart_replacesMatchingProductsAndUpdatesDeliveryDetails() throws CartNotFoundException {
@@ -361,8 +351,6 @@ class CartServiceTest {
         assertThatThrownBy(() -> cartService.deleteProductsFromCart("missing", List.of(1)))
                 .isInstanceOf(CartNotFoundException.class);
     }
-
-    // ---- updateDeliveryContact ----
 
     private Contact contact(short id) {
         Contact contact = new Contact();
@@ -456,8 +444,6 @@ class CartServiceTest {
                 .isInstanceOf(UpdateCartException.class);
     }
 
-    // ---- deleteContact ----
-
     @Test
     void deleteContact_removesBillingContact() throws Exception {
         Cart cart = cartWithProducts();
@@ -524,8 +510,6 @@ class CartServiceTest {
                 .isInstanceOf(DeleteCartException.class);
     }
 
-    // ---- checkout ----
-
     private Cart checkoutReadyCart() {
         Cart cart = cartWithProducts();
         DeliveryDetails deliveryDetails = new DeliveryDetails();
@@ -551,7 +535,6 @@ class CartServiceTest {
 
         assertThat(resultId).isEqualTo("cart-1");
         assertThat(cart.getStatus()).isEqualTo(CartStatus.CHECKED_OUT);
-        // one outbox event for saveCartInDb (cart.update), one for placeOrder (order.place)
         ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
         verify(outboxStore, times(2)).append(captor.capture());
         assertThat(captor.getAllValues()).extracting(DomainEvent::getDestination)
@@ -659,10 +642,6 @@ class CartServiceTest {
                 .hasMessageContaining("Billing contacts missing in delivery details ids: 1, 2");
     }
 
-    // ---- updateOrderDetails / updatePaymentDetails ----
-    // These run on background messaging threads (no request-scoped user), so they take
-    // modifiedBy explicitly rather than reading GSKartResourceServerUserContext.
-
     @Test
     void updateOrderDetails_setsNewOrderDetails_whenNoneExist() throws CartNotFoundException {
         Cart cart = cartWithProducts();
@@ -702,7 +681,6 @@ class CartServiceTest {
 
     @Test
     void updateOrderDetails_usesPassedModifiedBy_withoutTouchingRequestContext() throws CartNotFoundException {
-        // Simulates the Kafka consumer / producer-callback threads, which have no request-scoped user.
         Cart cart = cartWithProducts();
         cart.setOrderDetails(null);
         when(cartCacheRepository.findById("cart-1")).thenReturn(Optional.of(cart));
@@ -753,8 +731,6 @@ class CartServiceTest {
         assertThat(result.getPaymentDetails().getPaymentId()).isEqualTo(55);
         assertThat(result.getPaymentDetails().getPaymentStatus()).isEqualTo(PaymentStatus.COMPLETED);
     }
-
-    // ---- getCartForSystem (background reads, no ownership check) ----
 
     @Test
     void getCartForSystem_returnsCart_withoutOwnershipOrUserContext() throws CartNotFoundException {

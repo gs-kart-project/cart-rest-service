@@ -19,11 +19,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 
-// Calls order-service for a checked-out cart and writes the result back onto the cart. Runs on a
-// background thread with no logged-in user, so we pass modifiedBy explicitly — it's the cart owner
-// from OrderRequest.placedBy. If the call fails we just record COULD_NOT_PLACE_ORDER instead of
-// throwing, so Kafka doesn't retry forever, and if the cart's already ORDER_PLACED we skip so a
-// redelivery doesn't double-place.
 @Slf4j
 @Component
 public class PlaceOrderHandler {
@@ -87,7 +82,6 @@ public class PlaceOrderHandler {
             return cart.getOrderDetails() != null
                     && cart.getOrderDetails().getOrderStatus() == OrderStatus.ORDER_PLACED;
         } catch (CartNotFoundException e) {
-            // Not in the cache to inspect — let the normal flow run and log if it too can't find it.
             return false;
         }
     }

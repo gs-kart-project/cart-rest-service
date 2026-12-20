@@ -9,6 +9,7 @@ import com.gskart.cart.data.entities.QuantityUnit;
 import com.gskart.cart.exceptions.CartNotFoundException;
 import com.gskart.cart.exceptions.DeleteCartException;
 import com.gskart.cart.exceptions.UpdateCartException;
+import com.gskart.cart.exceptionHandlers.GlobalExceptionHandler;
 import com.gskart.cart.mappers.CartMapper;
 import com.gskart.cart.redis.entities.Cart;
 import com.gskart.cart.services.ICartService;
@@ -29,15 +30,6 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Standalone MockMvc around just the controller — no Spring context, no security filter chain.
- * {@code @WebMvcTest} was tried first, but the slice doesn't scan {@code SecurityConfig} (a plain
- * {@code @Configuration}, not a web-layer stereotype), so Boot's OAuth2 resource-server
- * autoconfiguration falls back to its own default chain and fails wiring an {@code HttpSecurity}
- * bean that only {@code @EnableWebSecurity} would supply. The real chain is exercised instead by
- * the Testcontainers-backed {@code CartIntegrationTest}. Mirrors product-rest-service's
- * {@code ProductsControllerTest}/{@code CategoryControllerTest} pattern.
- */
 @ExtendWith(MockitoExtension.class)
 class CartControllerTest {
 
@@ -50,7 +42,9 @@ class CartControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new CartController(cartService, cartMapper)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new CartController(cartService, cartMapper))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -126,11 +120,11 @@ class CartControllerTest {
     }
 
     @Test
-    void getCart_returns400_whenNotFound() throws Exception {
+    void getCart_returns404_whenNotFound() throws Exception {
         when(cartService.getCartById("missing")).thenThrow(new CartNotFoundException("not found"));
 
         mockMvc.perform(get("/api/v1/carts/missing"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -175,14 +169,14 @@ class CartControllerTest {
     }
 
     @Test
-    void updateProductsInCart_returns400_whenCartNotFound() throws Exception {
+    void updateProductsInCart_returns404_whenCartNotFound() throws Exception {
         when(cartService.updateProductsInCart(eq("missing"), anyList()))
                 .thenThrow(new CartNotFoundException("not found"));
 
         mockMvc.perform(put("/api/v1/carts/missing/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(List.of(productItem()))))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -197,14 +191,14 @@ class CartControllerTest {
     }
 
     @Test
-    void deleteProductsInCart_returns400_whenCartNotFound() throws Exception {
+    void deleteProductsInCart_returns404_whenCartNotFound() throws Exception {
         when(cartService.deleteProductsFromCart(eq("missing"), anyList()))
                 .thenThrow(new CartNotFoundException("not found"));
 
         mockMvc.perform(delete("/api/v1/carts/missing/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(List.of(1))))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
     }
 
     @Test

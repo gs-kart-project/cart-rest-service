@@ -16,9 +16,41 @@
 	<description>Cart service for GS Kart capstone project at Scaler</description>
 	<properties>
 		<java.version>25</java.version>
-		<jacoco.version>0.8.13</jacoco.version>
+		<jacoco.version>0.8.15</jacoco.version>
 	</properties>
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.gskart</groupId>
+				<artifactId>gskart-commons-bom</artifactId>
+				<version>1.0.0-SNAPSHOT</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
+		<dependency>
+			<groupId>com.gskart</groupId>
+			<artifactId>commons-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.gskart</groupId>
+			<artifactId>commons-web</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.gskart</groupId>
+			<artifactId>commons-messaging</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.gskart</groupId>
+			<artifactId>commons-logging</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.gskart</groupId>
+			<artifactId>commons-observability</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-mongodb</artifactId>
@@ -166,10 +198,7 @@
 								<exclude>**/constants/**</exclude>
 								<exclude>**/converters/**</exclude>
 								<exclude>**/exceptions/**</exclude>
-								<exclude>**/security/models/**</exclude>
-								<exclude>**/messaging/DomainEvent.*</exclude>
-								<exclude>**/messaging/EventPublishException.*</exclude>
-								<exclude>**/messaging/outbox/OutboxEntry.*</exclude>
+											<exclude>**/messaging/outbox/OutboxEntry.*</exclude>
 							</excludes>
 							<rules>
 								<rule>

@@ -43,15 +43,9 @@ public class CartController {
     }
 
     @GetMapping("/{cartId}")
-    public ResponseEntity<CartResponse> getCart(@PathVariable String cartId) {
-        try {
-            Cart cart = cartService.getCartById(cartId);
-            return ResponseEntity.ok(cartMapper.cartToCartResponse(cart));
-
-        } catch (CartNotFoundException e) {
-            log.error("Failed to fetch cart {}.", cartId, e);
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<CartResponse> getCart(@PathVariable String cartId) throws CartNotFoundException {
+        Cart cart = cartService.getCartById(cartId);
+        return ResponseEntity.ok(cartMapper.cartToCartResponse(cart));
     }
 
     @GetMapping("/active")
@@ -70,59 +64,33 @@ public class CartController {
     }
 
     @PutMapping("/{cartId}/products")
-    public ResponseEntity<Boolean> updateProductsInCart(@PathVariable String cartId, @RequestBody List<ProductItem> productItemList) {
-        try {
-            boolean productAdded = cartService.updateProductsInCart(cartId, productItemList);
-            return ResponseEntity.ok(productAdded);
-        } catch (CartNotFoundException e) {
-            log.error("Failed to update products in cart {}.", cartId, e);
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Boolean> updateProductsInCart(@PathVariable String cartId, @RequestBody List<ProductItem> productItemList) throws CartNotFoundException {
+        boolean productAdded = cartService.updateProductsInCart(cartId, productItemList);
+        return ResponseEntity.ok(productAdded);
     }
 
     @DeleteMapping("/{cartId}/products")
-    public ResponseEntity<Boolean> deleteProductsInCart(@PathVariable String cartId, @RequestBody List<Integer> productIdList) {
-        try{
-            boolean isDeleteSucceeded = cartService.deleteProductsFromCart(cartId, productIdList);
-            return ResponseEntity.ok(isDeleteSucceeded);
-        }
-        catch (CartNotFoundException e) {
-            log.error("Failed to delete products from cart {}.", cartId, e);
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Boolean> deleteProductsInCart(@PathVariable String cartId, @RequestBody List<Integer> productIdList) throws CartNotFoundException {
+        boolean isDeleteSucceeded = cartService.deleteProductsFromCart(cartId, productIdList);
+        return ResponseEntity.ok(isDeleteSucceeded);
     }
 
     @PutMapping("/{cartId}/contacts")
-    public ResponseEntity<Boolean> updateContact(@PathVariable String cartId, @RequestBody ContactRequest contactRequest){
-        try {
-            Contact contact = cartMapper.contactRequestToContact(contactRequest);
-            cartService.updateDeliveryContact(cartId, contactRequest.getDeliveryDetailId(), contact, contactRequest.getContactType());
-            return ResponseEntity.ok(true);
-        } catch (CartNotFoundException | UpdateCartException e) {
-            log.error("Failed to update contact for cart {}.", cartId, e);
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Boolean> updateContact(@PathVariable String cartId, @RequestBody ContactRequest contactRequest) throws CartNotFoundException, UpdateCartException {
+        Contact contact = cartMapper.contactRequestToContact(contactRequest);
+        cartService.updateDeliveryContact(cartId, contactRequest.getDeliveryDetailId(), contact, contactRequest.getContactType());
+        return ResponseEntity.ok(true);
     }
 
     @DeleteMapping("/{cartId}/contacts")
-    public ResponseEntity<Boolean> deleteContact(@PathVariable String cartId, Short deliveryDetailId, Short contactId, @RequestParam ContactType contactType) {
-        try{
-            cartService.deleteContact(cartId, deliveryDetailId, contactId, contactType);
-            return ResponseEntity.ok(true);
-        } catch (UpdateCartException | CartNotFoundException | DeleteCartException e) {
-            log.error("Failed to delete contact for cart {}.", cartId, e);
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Boolean> deleteContact(@PathVariable String cartId, Short deliveryDetailId, Short contactId, @RequestParam ContactType contactType) throws CartNotFoundException, UpdateCartException, DeleteCartException {
+        cartService.deleteContact(cartId, deliveryDetailId, contactId, contactType);
+        return ResponseEntity.ok(true);
     }
 
     @PutMapping("/{cartId}/checkout")
-    public ResponseEntity<String> checkoutCart(@PathVariable String cartId){
-        try {
-            cartService.checkout(cartId);
-            return ResponseEntity.ok(String.format("Cart %s checked out successfully",cartId));
-        } catch (CartNotFoundException | UpdateCartException e) {
-            log.error("Failed to checkout cart {}.", cartId, e);
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<String> checkoutCart(@PathVariable String cartId) throws CartNotFoundException, UpdateCartException {
+        cartService.checkout(cartId);
+        return ResponseEntity.ok(String.format("Cart %s checked out successfully",cartId));
     }
 }

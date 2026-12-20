@@ -15,12 +15,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/**
- * Round-trips a cart through the real HTTP + Redis + Kafka + Mongo stack (Testcontainers-backed).
- * The cart mutation is enqueued to the Redis outbox, the relay publishes {@code cart.update}, and
- * {@code CartWriteThroughHandler} writes it through to Mongo — so this exercises the whole outbox path
- * and re-validates the Kafka TYPE_MAPPINGS mapping (cart vs orderRequest) end-to-end.
- */
 class CartIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired

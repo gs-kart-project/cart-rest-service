@@ -23,27 +23,11 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.lenient;
 
-/**
- * Shared Testcontainers harness (Mongo + Redis + Kafka) for integration tests. The app reads
- * custom {@code gskart.redis.*} / {@code gskart.mongo.*} properties via its own connection
- * factories (RedisConfiguration/MongoConfig), not {@code spring.data.*}, so Spring Boot's
- * {@code @ServiceConnection} auto-wiring does not apply here — properties are mapped explicitly
- * via {@code @DynamicPropertySource} instead. Mongo is provisioned with the same
- * app-user-on-top-of-root-auth model as local dev (docker-compose.yml / docker/mongo/init),
- * reusing that init script verbatim as a test resource.
- *
- * <p>The resource server's {@link JwtDecoder} is mocked so requests never hop to a live auth
- * service: tokens minted via {@link #bearerTokenFor(String)} decode locally to a {@link Jwt}
- * carrying that username as {@code sub}. The real security filter chain (including
- * {@code JwtUserContextFilter}) still runs — only the JWKS-backed signature check is bypassed.
- */
 @Testcontainers
 @AutoConfigureRestTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class AbstractIntegrationTest {
 
-    // RFC 6750 token68 charset excludes ':' — BearerTokenAuthenticationFilter 400s on it before the
-    // JwtDecoder is ever invoked, so the separator has to be a char that charset allows.
     private static final String IT_TOKEN_PREFIX = "it-token-";
 
     @MockitoBean
@@ -112,7 +96,6 @@ public abstract class AbstractIntegrationTest {
 
         registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
 
-        // Drain the outbox promptly so the write-through round-trip completes within the test's wait.
         registry.add("gskart.outbox.relay.fixed-delay-ms", () -> 200);
     }
 }

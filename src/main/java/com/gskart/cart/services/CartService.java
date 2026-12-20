@@ -10,12 +10,12 @@ import com.gskart.cart.exceptions.DeleteCartException;
 import com.gskart.cart.exceptions.UpdateCartException;
 import com.gskart.cart.kafka.constants.KafkaConstants;
 import com.gskart.cart.mappers.CartMapper;
-import com.gskart.cart.messaging.DomainEvent;
+import com.gskart.commons.messaging.DomainEvent;
 import com.gskart.cart.messaging.outbox.OutboxStore;
 import com.gskart.cart.redis.entities.Cart;
 import com.gskart.cart.redis.repositories.CartRepository;
-import com.gskart.cart.security.models.GSKartResourceServerUser;
-import com.gskart.cart.security.models.GSKartResourceServerUserContext;
+import com.gskart.commons.security.GSKartResourceServerUser;
+import com.gskart.commons.security.GSKartResourceServerUserContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -165,7 +165,6 @@ public class CartService implements ICartService {
                     .findFirst().orElse(null);
         }
 
-        // Cache miss - fall back to Mongo before giving up.
         if(cart != null){
             return cart;
         }
@@ -180,9 +179,6 @@ public class CartService implements ICartService {
         return cart;
     }
 
-    // Queues the Redis→Mongo write-through as a cart.update event instead of hitting Kafka directly
-    // — if Kafka's down we don't want Redis and Mongo drifting apart. The outbox relay does the
-    // actual publish (with retries).
     private void saveCartInDb(Cart cart){
         outboxStore.append(DomainEvent.builder()
                 .destination(KafkaConstants.Topic.CART_UPDATE)
@@ -350,9 +346,6 @@ public class CartService implements ICartService {
         stringBuilder.append(value);
     }
 
-    // Queues checkout as an order.place event — the relay publishes it and PlaceOrderHandler calls
-    // order-service. A broker hiccup just leaves this pending in the outbox, and an order-service
-    // outage is handled by the handler (COULD_NOT_PLACE_ORDER).
     private void placeOrder(Cart cart){
         OrderRequest orderRequest = cartMapper.cartRedisEntityToOrderRequest(cart);
         outboxStore.append(DomainEvent.builder()
@@ -363,20 +356,10 @@ public class CartService implements ICartService {
                 .build());
     }
 
-    /**
-     * Read a cart without the request-scoped ownership check, for background/messaging threads
-     * (the outbox relay's consumers) that have no authenticated user. Callers must not expose the
-     * result to a user-facing path.
-     */
     public Cart getCartForSystem(String cartId) throws CartNotFoundException {
         return findCart(cartId);
     }
 
-    /**
-     * Runs on a background/messaging thread (the {@code order.place} / {@code cart.update} consumers) —
-     * neither has a request-scoped user, so the caller passes modifiedBy explicitly (sourced from the
-     * order event's placedBy, itself the cart owner at checkout time).
-     */
     public Cart updateOrderDetails(String cartId, OrderDetails orderDetails, String modifiedBy) throws CartNotFoundException {
         Cart cart = findCart(cartId);
         if(cart.getOrderDetails() == null){
@@ -393,7 +376,6 @@ public class CartService implements ICartService {
         return cart;
     }
 
-    /** Same non-request-thread rationale as {@link #updateOrderDetails}. */
     public Cart updatePaymentDetails(String cartId, PaymentDetails paymentDetails, String modifiedBy) throws CartNotFoundException {
         Cart cart = findCart(cartId);
         if(cart.getPaymentDetails() == null){

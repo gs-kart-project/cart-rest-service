@@ -8,9 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-// Write-through from Redis to Mongo on a cart.update event — kept Kafka-free so it's testable
-// without a broker. Safe to run twice: first time inserts into Mongo and backfills the id into
-// Redis, later runs just update Mongo — that's what makes at-least-once redelivery harmless.
 @Slf4j
 @Component
 public class CartWriteThroughHandler {
@@ -30,7 +27,7 @@ public class CartWriteThroughHandler {
     public void handle(Cart cartCached) {
         com.gskart.cart.data.entities.Cart cartEntity = cartMapper.cartCacheToDbEntity(cartCached);
 
-        // First write-through: insert into Mongo, then back-fill the generated id into the cache.
+        // First write-through: insert into Mongo, then update the generated id into the cache.
         if (cartEntity.getId() == null || cartEntity.getId().isEmpty()) {
             cartEntity = cartDbRepository.save(cartEntity);
             cartCached.setMongoObjectId(cartEntity.getId());
@@ -38,7 +35,7 @@ public class CartWriteThroughHandler {
             return;
         }
 
-        // Subsequent write-through: same values already in Redis, so only Mongo needs updating.
+        // Subsequent write-through: Update the details in Mongo.
         cartDbRepository.update(cartEntity);
     }
 }

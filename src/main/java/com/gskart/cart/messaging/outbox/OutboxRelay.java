@@ -1,6 +1,6 @@
 package com.gskart.cart.messaging.outbox;
 
-import com.gskart.cart.messaging.DomainEventPublisher;
+import com.gskart.commons.messaging.DomainEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -8,10 +8,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// Runs on a schedule, grabs whatever's due from the outbox, and publishes it. A failed publish
-// backs off exponentially and retries; once we're out of attempts we dead-letter it instead of
-// retrying forever. That's safe because consumers are idempotent — an occasional duplicate
-// delivery doesn't hurt.
 @Slf4j
 @Component
 public class OutboxRelay {
@@ -67,7 +63,6 @@ public class OutboxRelay {
         outboxStore.reschedule(entry, delay);
     }
 
-    /** Exponential backoff for the n-th failed attempt (1-based), capped at maxBackoffMillis. */
     private long backoffMillis(int attemptsMade) {
         double delay = initialBackoffMillis * Math.pow(backoffMultiplier, attemptsMade - 1);
         return (long) Math.min(delay, maxBackoffMillis);
